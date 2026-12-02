@@ -15,6 +15,20 @@
     var k=$("api-key").value.trim();
     $("aviso-key").style.display = k ? "none" : "block";
     $("btn-interpretar").disabled = !k || !$("rubrica-texto").value.trim();
+    $("estado-clave").textContent = k ? "" : "Introduce tu clave y pulsa Probar clave.";
+  }
+  function probarClave(){
+    var k=$("api-key").value.trim();
+    if(!k){ $("estado-clave").textContent="Introduce tu API key."; return; }
+    $("btn-probar").disabled=true;
+    $("estado-clave").textContent="Probando…";
+    postJSON("/probar-clave",{api_key:k,modelo:$("modelo").value})
+      .then(function(d){
+        $("estado-clave").textContent = d.ok ? "✓ Clave válida" : "✗ "+(d.error||"Clave no válida");
+        $("estado-clave").style.color = d.ok ? "#166534" : "#991b1b";
+      })
+      .catch(function(e){ $("estado-clave").textContent="✗ "+e.message; $("estado-clave").style.color="#991b1b"; })
+      .finally(function(){ $("btn-probar").disabled=false; });
   }
   function error(msg){
     $("error-texto").textContent = msg;
@@ -181,7 +195,7 @@
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 
   // Exponer
-  window.mostrar=mostrar; window.guardarConfig=guardarConfig; window.subirRubrica=subirRubrica;
+  window.mostrar=mostrar; window.guardarConfig=guardarConfig; window.probarClave=probarClave; window.subirRubrica=subirRubrica;
   window.interpretar=interpretar; window.confirmar=confirmar; window.subirInforme=subirInforme;
   window.anadirRef=anadirRef; window.quitarRef=quitarRef; window.evaluar=evaluar;
   window.cancelar=cancelar; window.resetear=resetear;

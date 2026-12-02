@@ -9,7 +9,10 @@
 <div class="card">
   <div class="chart-title">⚙️ Configuración</div>
   <div class="grid">
-    <div><label>Gemini API Key <span class="help-q" title="Se guarda solo en esta sesión; nunca se sube a GitHub.">?</span></label><input id="api-key" type="password" placeholder="AIza..." oninput="guardarConfig()" /></div>
+    <div><label>Gemini API Key <span class="help-q" title="Se guarda solo en esta sesión; nunca se sube a GitHub.">?</span></label>
+      <div style="display:flex;gap:6px"><input id="api-key" type="password" placeholder="AIza..." oninput="guardarConfig()" /><button class="btn btn-sm" onclick="probarClave()" id="btn-probar" style="white-space:nowrap">Probar clave</button></div>
+      <span id="estado-clave" class="small"></span>
+    </div>
     <div><label>Modelo de Gemini <span class="help-q" title="Si falla, se prueba automáticamente el siguiente modelo de la cadena.">?</span></label>
       <select id="modelo" onchange="guardarConfig()">
         <option value="gemini-3.8-flash">gemini-3.8-flash</option>

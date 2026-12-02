@@ -68,6 +68,24 @@ async def demo_rubrica_archivo(request: Request, file: UploadFile = File(...)):
         return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
 
 
+@router.post("/demo/probar-clave")
+async def demo_probar_clave(request: Request):
+    b = await request.json()
+    api_key = b.get("api_key", "")
+    if not api_key:
+        return JSONResponse({"ok": False, "error": "Introduce tu API key."}, status_code=400)
+    try:
+        from ..tools.ai import generate_json_with_retry, build_chain
+        generate_json_with_retry(
+            api_key, build_chain(b.get("model", DEFAULT_MODEL))[0],
+            "Responde {\"ok\": true}",
+            {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]},
+        )
+        return JSONResponse({"ok": True})
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": f"{type(e).__name__}: {e}"}, status_code=400)
+
+
 @router.post("/demo/rubrica/interpretar")
 async def demo_rubrica_interpretar(request: Request):
     b = await request.json()

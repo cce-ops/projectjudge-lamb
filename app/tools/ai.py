@@ -53,7 +53,17 @@ def generate_json(api_key: str, model: str, prompt: str,
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+    try:
+        resp = urllib.request.urlopen(req, timeout=timeout_s)
+    except urllib.error.HTTPError as e:
+        detalle = ""
+        try:
+            err = json.loads(e.read().decode("utf-8"))
+            detalle = err.get("error", {}).get("message", "")
+        except Exception:
+            pass
+        raise RuntimeError(f"HTTP {e.code}: {detalle}" if detalle else f"HTTP {e.code}") from e
+    with resp:
         data = json.loads(resp.read().decode("utf-8"))
 
     text = ""
