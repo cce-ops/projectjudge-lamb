@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Configurar actividad{% endblock %}
+{% block header_title %}⚙️ Configurar actividad{% endblock %}
+{% block header_sub %}Primera vez que este profesor abre esta actividad{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col" style="flex:1 1 auto">
+    <a href="/tools?session={{ session_token }}" class="btn btn-sm" style="text-decoration:none">← Volver a herramientas</a>
+  </div>
+</div>
+
+{% if error %}
+<div class="alert">{{ error }}</div>
+{% endif %}
+
+<div class="card">
+  <div style="font-size:13px;font-weight:700;margin-bottom:10px">Asistente LAMB para esta actividad</div>
+  <form id="setup-form">
+    <label>Asistente / modelo de IA</label>
+    <select id="assistant-model" name="assistant_model" required>
+      <option value="">-- elegir --</option>
+      {% for m in models %}
+      <option value="{{ m.id }}">{{ m.name }}</option>
+      {% endfor %}
+    </select>
+    <label>Título de la actividad</label>
+    <input type="text" name="title" value="Actividad de herramientas de ingeniería" />
+    <label>ID del contexto (opcional)</label>
+    <input type="text" name="context_id" placeholder="ej. PE-2026-G1" />
+    <label>Título del contexto (opcional)</label>
+    <input type="text" name="context_title" placeholder="ej. Projectes d'Enginyeria 2026" />
+    <label>Número mínimo de turnos del estudiante para calificación completa</label>
+    <input type="number" name="min_turns" value="3" min="1" />
+    <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" name="grading_enabled" value="on" /> Habilitar calificación y envío de notas a Atenea</label>
+    <button class="btn pri" type="submit">Guardar configuración</button>
+  </form>
+  <div id="setup-msg" class="small" style="margin-top:8px"></div>
+</div>
+{% if activity %}
+<div class="card okbox">
+  <div style="font-size:13px;font-weight:700;margin-bottom:6px">Actividad ya configurada</div>
+  <div class="small"><strong>Asistente:</strong> {{ activity.assistant_name }} · <strong>Turnos mínimos:</strong> {{ activity.min_turns }} · <strong>Calificación:</strong> {% if activity.grading_enabled %}activada{% else %}desactivada{% endif %}</div>
+  <a href="/dashboard?session={{ session_token }}" class="btn btn-sm">Ir al panel de control</a>
+</div>
+{% endif %}
+
+<script>
+  document.getElementById("setup-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const res = await fetch("/setup", { method: "POST", body: form });
+    const data = await res.json();
+    const msg = document.getElementById("setup-msg");
+    if (data.ok) {
+      msg.textContent = "Guardado. Redirigiendo…";
+      msg.className = "small ok";
+      setTimeout(() => { location.href = data.redirect; }, 600);
+    } else {
+      msg.textContent = "Error: " + (data.detail || "no se pudo guardar");
+      msg.className = "small bad";
+    }
+  });
+</script>
+{% endblock %}

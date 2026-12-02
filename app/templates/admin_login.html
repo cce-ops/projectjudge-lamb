@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Acceso administración{% endblock %}
+{% block header_title %}🔐 Acceso de administración{% endblock %}
+{% block header_sub %}Inicia sesión para configurar la herramienta{% endblock %}
+{% block content %}
+<div class="card" style="max-width:400px;margin:0 auto">
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="/admin/login">
+    <label>Usuario</label>
+    <input type="text" name="username" required />
+    <label>Contraseña</label>
+    <input type="password" name="password" required />
+    <button class="btn pri" type="submit" style="width:100%">Entrar</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}ProjectJudge — Evaluador de informes con IA{% endblock %}
+{% block header_title %}⚖️ ProyectJudge{% endblock %}
+{% block header_sub %}Evaluación de informes de proyectos de ingeniería con IA{% endblock %}
+{% block content %}
+
+<div class="card" id="aviso-key" style="display:none;background:#fffbeb;border-color:#fde68a;color:#92400e;">Falta la API key de Gemini en la barra lateral.</div>
+
+<div class="card">
+  <div class="chart-title">⚙️ Configuración</div>
+  <div class="grid">
+    <div><label>Gemini API Key <span class="help-q" title="Se guarda solo en esta sesión; nunca se sube a GitHub.">?</span></label><input id="api-key" type="password" placeholder="AIza..." oninput="guardarConfig()" /></div>
+    <div><label>Modelo de Gemini <span class="help-q" title="Si falla, se prueba automáticamente el siguiente modelo de la cadena.">?</span></label>
+      <select id="modelo" onchange="guardarConfig()">
+        <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+        <option value="gemini-flash-latest">gemini-flash-latest</option>
+        <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+        <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="tabs5">
+  <button class="tab active" id="tab-rubrica" onclick="mostrar('rubrica')">1 · Rúbrica</button>
+  <button class="tab" id="tab-documentos" onclick="mostrar('documentos')">2 · Informe</button>
+  <button class="tab" id="tab-resultados" onclick="mostrar('resultados')">3 · Resultados</button>
+</div>
+
+<!-- PASO 1 -->
+<div id="panel-rubrica">
+  <div class="card">
+    <div class="chart-title">Paso 1: Rúbrica de evaluación</div>
+    <p class="small">Pega la rúbrica de la asignatura o adjunta un archivo (.md, .txt, .docx, .pdf, .xlsx, .csv). La IA la interpretará y podrás revisarla antes de evaluar.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center;">
+      <label class="btn btn-sm" style="margin:0;display:inline-block">📎 Adjuntar rúbrica<input type="file" id="file-rubrica" accept=".md,.txt,.docx,.pdf,.xlsx,.csv" style="display:none" onchange="subirRubrica(this)" /></label>
+      <span id="estado-rubrica" class="small">sin rúbrica</span>
+    </div>
+    <label>Rúbrica</label>
+    <textarea id="rubrica-texto" rows="8" placeholder="Pega aquí los criterios, niveles y puntuaciones…"></textarea>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn pri" id="btn-interpretar" onclick="interpretar()">Interpretar rúbrica</button>
+      <button class="btn" id="btn-confirmar" onclick="confirmar()" disabled>Confirmar rúbrica</button>
+    </div>
+    <div id="msg-rubrica" class="small" style="margin-top:8px"></div>
+    <div id="criterios" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<!-- PASO 2 -->
+<div id="panel-documentos" class="hidden">
+  <div class="card">
+    <div class="chart-title">Paso 2: Informe a evaluar</div>
+    <p class="small">Sube el informe del alumno (PDF, Word o Markdown). Máximo 20 secciones por informe.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+      <label class="btn btn-sm pri" style="margin:0;display:inline-block">📎 Adjuntar trabajo<input type="file" id="file-informe" accept=".pdf,.docx,.md,.txt" style="display:none" onchange="subirInforme(this)" /></label>
+      <button class="btn btn-sm" onclick="evaluar()">Evaluar informe</button>
+    </div>
+    <div id="resumen-doc" class="hidden">
+      <div class="chart-title">Resumen de extracción</div>
+      <div id="resumen-doc-texto" class="small"></div>
+      <details class="ayuda"><summary id="summary-titulos">Ver apartados detectados</summary><div id="lista-titulos" style="max-height:180px;overflow:auto"></div></details>
+      <p class="small" id="estimacion"></p>
+    </div>
+    <div style="margin-top:14px;border-top:1px solid #e5e7eb;padding-top:12px">
+      <div class="chart-title">Informes de referencia (<span id="num-refs">0</span>/2) <span class="help-q" title="Hasta 2 informes de referencia. Sus nombres se incluyen en la síntesis.">?</span></div>
+      <p class="small">Sin informes de referencia: se evaluará solo con la rúbrica.</p>
+      <div id="lista-refs"></div>
+      <label class="btn btn-sm" style="margin:0;display:inline-block">+ Añadir informe de referencia<input type="file" id="file-ref" accept=".pdf,.docx,.md,.txt" style="display:none" onchange="anadirRef(this)" /></label>
+    </div>
+  </div>
+</div>
+
+<!-- PROGRESO -->
+<div class="card hidden" id="panel-progreso">
+  <div id="progreso-texto" role="status">Preparando la evaluación…</div>
+  <button class="btn btn-sm" style="margin-top:8px" onclick="cancelar()">Cancelar</button>
+</div>
+
+<div class="card hidden" id="panel-error" style="background:#fef2f2;border-color:#fecaca;color:#991b1b">
+  <strong>Error durante el procesamiento</strong>
+  <p id="error-texto" class="small"></p>
+  <button class="btn btn-sm" onclick="document.getElementById('panel-error').classList.add('hidden')">Cerrar</button>
+</div>
+
+<!-- PASO 3 -->
+<div id="panel-resultados" class="hidden">
+  <div class="card print-hidden">
+    <div id="resultados-cabecera" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+      <strong id="nombre-informe"></strong>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm" onclick="window.print()">Descargar PDF</button>
+        <a class="btn btn-sm" id="btn-docx" href="/demo/exportar/docx">Descargar Word</a>
+        <button class="btn btn-sm" onclick="resetear()">Evaluar otro informe</button>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="text-align:center">
+    <div id="valoracion-global" class="badge" style="font-size:30px;padding:12px 24px"></div>
+    <div class="chart-title" style="margin-top:8px">Valoración global</div>
+    <p class="small" id="resumen-global"></p>
+  </div>
+  <div class="card"><div class="chart-title">Ficha del informe</div><div id="ficha" class="small"></div></div>
+  <div class="card"><div class="chart-title">Evaluación por apartados</div><div id="apartados"></div></div>
+  <div class="card" id="card-ausentes"><div class="chart-title">Apartados ausentes</div><div id="ausentes" class="small"></div></div>
+  <div class="card" id="card-checks"><div class="chart-title">Comprobaciones</div><div id="checks" class="small"></div></div>
+  <div class="card" id="card-next"><div class="chart-title">Para subir de nivel</div><ol id="next-steps"></ol></div>
+  <div class="card"><div class="chart-title">Coherencia y comparación</div><div id="coherencia" class="small"></div></div>
+</div>
+
+<script>
+window.sessionToken = {{ session_token|tojson }};
+</script>
+<script src="/static/projectjudge.js"></script>
+{% endblock %}

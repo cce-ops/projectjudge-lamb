@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Esperando configuración{% endblock %}
+{% block header_title %}⏳ Esperando configuración{% endblock %}
+{% block header_sub %}El profesorado debe configurar esta actividad primero{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="font-size:14px;font-weight:700;margin-bottom:8px">Esta actividad aún no está configurada</div>
+  <p class="small">Un profesor debe entrar en la actividad por primera vez y rellenar el asistente LAMB, el título y si se activa la calificación. Mientras tanto, esta página permanece en espera.</p>
+  <div style="margin-top:12px"><a href="/tools?session={{ session_token }}" class="btn btn-sm">Volver a herramientas</a></div>
+</div>
+{% endblock %}

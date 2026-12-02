@@ -1,0 +1,18 @@
+# Dependencias de herramientas-ingenieria-lamb.
+# Migración de Streamlit -> FastAPI + Jinja2, sobre la plantilla lamb-tool-template.
+# Stack: Python 3.12 + FastAPI + Uvicorn + Jinja2 + httpx + SQLite.
+
+fastapi>=0.111
+uvicorn[standard]>=0.30
+httpx>=0.27
+jinja2>=3.1
+python-multipart>=0.0.9
+
+# Lógica de las herramientas de ingeniería (portada del repo original)
+pandas>=2.2
+numpy>=2.1
+networkx>=3.3
+numpy-financial
+scipy
+matplotlib
+plotly

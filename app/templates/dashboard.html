@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Panel de control — profesorado{% endblock %}
+{% block header_title %}👩‍🏫 Panel de control{% endblock %}
+{% block header_sub %}Roster, calificaciones y envío de notas a Atenea{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col" style="flex:1 1 auto">
+    <a href="/tools?session={{ session_token }}" class="btn btn-sm" style="text-decoration:none">← Volver a herramientas</a>
+    {% if activity and activity.assistant_name %}
+    <a href="/chat?session={{ session_token }}" class="btn btn-sm" style="text-decoration:none">Ver chat del asistente</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if not activity %}
+<div class="alert">Esta actividad aún no está configurada. Ve primero a <a href="/setup?session={{ session_token }}" style="color:var(--primary);text-decoration:underline">Configurar actividad</a>.</div>
+{% else %}
+<div class="grid" style="margin-bottom:10px">
+  <div class="kpi"><div class="v">{{ people|length }}</div><div class="l">Estudiantes que han lanzado</div></div>
+  <div class="kpi"><div class="v">{{ activity.min_turns }}</div><div class="l">Turnos mínimos para 100%</div></div>
+  <div class="kpi"><div class="v">{% set sent = people|selectattr("sent_to_lms")|list|length %}{{ sent }}</div><div class="l">Notas enviadas a LMS</div></div>
+</div>
+
+<div class="card">
+  <div style="font-size:13px;font-weight:700;margin-bottom:8px">Roster y calificaciones</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Estudiante</th><th class="numa">Turnos</th><th class="numa">Propuesta</th><th class="numa">Nota final</th><th>Feedback</th><th class="numa">Estado</th><th class="nowrap" style="width:120px">Acción</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in people %}
+      <tr>
+        <td>{{ p.full_name }}</td>
+        <td class="numa">{{ p.user_turns }}</td>
+        <td class="numa">{{ "%.2f"|format(p.proposed) if p.proposed is not none else "—" }}</td>
+        <td class="numa">{{ "%.2f"|format(p.score) if p.score is not none else "—" }}</td>
+        <td><input type="text" id="fb-{{ p.user_id }}" value="{{ p.feedback or '' }}" placeholder="Comentario…" /></td>
+        <td class="{% if p.sent_to_lms %}ok{% else %}mute{% endif %}">{{ "Enviado" if p.sent_to_lms else "Pendiente" }}</td>
+        <td>
+          <button class="btn btn-sm" onclick="app.setGrade({{ p.user_id }})">Guardar nota</button>
+          {% if not p.sent_to_lms and p.lis_result_sourcedid %}
+          <button class="btn sec btn-sm" onclick="app.sendOne({{ p.user_id }})">Enviar a LMS</button>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div style="margin-top:10px">
+    <button class="btn pri" onclick="app.sendAll()">Enviar todas las notas pendientes a LMS</button>
+    <div id="grades-msg" class="small" style="margin-top:6px"></div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+  window.sessionToken = {{ session_token|tojson }};
+  window.app = window.app || {};
+  window.app.setGrade = async function (userId) {
+    const score = prompt("Nota final (0 a 1):");
+    if (score === null) return;
+    const fb = document.getElementById("fb-" + userId).value;
+    const res = await fetch("/grades/set", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: userId, score: parseFloat(score), feedback: fb }),
+    });
+    const data = await res.json();
+    document.getElementById("grades-msg").textContent = data.ok ? "Nota guardada." : "Error al guardar.";
+    if (data.ok) location.reload();
+  };
+  window.app.sendOne = async function (userId) {
+    const res = await fetch("/grades/send", { method: "POST" });
+    const data = await res.json();
+    document.getElementById("grades-msg").textContent = `Enviadas: ${data.sent}, fallidas: ${data.failed.length}`;
+    if (data.sent) location.reload();
+  };
+  window.app.sendAll = async function () {
+    const res = await fetch("/grades/send", { method: "POST" });
+    const data = await res.json();
+    document.getElementById("grades-msg").textContent = `Enviadas: ${data.sent}, fallidas: ${data.failed.length}`;
+    if (data.sent) location.reload();
+  };
+</script>
+{% endblock %}
