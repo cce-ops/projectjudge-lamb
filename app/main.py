@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import db, settings_store
-from .routers import admin, chat, instructor, lti_launch, tools
+from .routers import admin, api, chat, instructor, lti_launch, tools
 
 app = FastAPI(title="Herramientas de Ingeniería (LAMB)", docs_url=None, redoc_url=None)
 
@@ -38,6 +38,7 @@ app.include_router(lti_launch.router)
 app.include_router(chat.router)
 app.include_router(instructor.router)
 app.include_router(tools.router)
+app.include_router(api.router)
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 

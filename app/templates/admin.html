@@ -40,6 +40,14 @@
 
     <label>Secreto compartido LTI <span class="badge {% if settings.lti_secret_set %}bg-alta{% else %}bg-baja{% endif %}">{% if settings.lti_secret_set %}configurado{% else %}pendiente{% endif %}</span></label>
     <input type="password" name="lti_secret" placeholder="•••••••• (deja en blanco para no cambiar)" />
+    <label>URL base de IA <span class="badge {% if settings.ia_base_url_set %}bg-alta{% else %}bg-baja{% endif %}">{% if settings.ia_base_url_set %}configurada{% else %}pendiente{% endif %}</span></label>
+    <input type="text" name="ia_base_url" value="{{ settings.ia_base_url }}" placeholder="https://ia.upc.edu/api/v1" />
+
+    <label>API Key de IA <span class="badge {% if settings.ia_api_key_set %}bg-alta{% else %}bg-baja{% endif %}">{% if settings.ia_api_key_set %}configurada{% else %}pendiente{% endif %}</span></label>
+    <input type="password" name="ia_api_key" placeholder="•••••••• (deja en blanco para no cambiar)" />
+
+    <label>Modelo de IA <span class="badge {% if settings.ia_model_set %}bg-alta{% else %}bg-baja{% endif %}">{% if settings.ia_model_set %}configurado{% else %}pendiente{% endif %}</span></label>
+    <input type="text" name="ia_model" value="{{ settings.ia_model }}" placeholder="gemini-..." />
 
     <div class="hint">Los campos de contraseña se dejan en blanco para mantener el valor actual.</div>
     <button class="btn pri" type="submit">Guardar ajustes</button>
